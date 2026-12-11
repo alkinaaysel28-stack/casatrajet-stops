@@ -1,5 +1,6 @@
 const express = require('express');
 const config = require('./config');
+const { stops } = require('./network.json');
 
 const app = express();
 app.disable('x-powered-by');
@@ -11,6 +12,11 @@ app.get('/health', (req, res) => {
     uptime_seconds: Math.round(process.uptime()),
     student: config.student,
   });
+});
+
+app.get('/stops', (req, res) => {
+  const { line } = req.query;
+  res.json(stops.filter((stop) => !line || line in stop.lines).map((stop) => ({ id: stop.id, name: stop.name, lines: Object.keys(stop.lines) })));
 });
 
 app.use((req, res) => res.status(404).json({ error: 'not found' }));
