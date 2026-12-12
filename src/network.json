@@ -1,0 +1,16 @@
+{
+  "lines": {
+    "A": { "from": "Ain Diab", "to": "Derb Sultan", "first": "06:00", "last": "22:00", "every": 12 },
+    "B": { "from": "Sidi Maarouf", "to": "Casa Port", "first": "06:20", "last": "21:50", "every": 15 },
+    "C": { "from": "Hay Hassani", "to": "Ain Sebaa", "first": "05:40", "last": "22:20", "every": 20 }
+  },
+  "stops": [
+    { "id": "ain-diab", "name": "Ain Diab", "lines": { "A": 0 } },
+    { "id": "maarif", "name": "Maarif", "lines": { "A": 14, "B": 18 } },
+    { "id": "derb-sultan", "name": "Derb Sultan", "lines": { "A": 25, "C": 21 } },
+    { "id": "sidi-maarouf", "name": "Sidi Maarouf", "lines": { "B": 0 } },
+    { "id": "casa-port", "name": "Casa Port", "lines": { "B": 34 } },
+    { "id": "hay-hassani", "name": "Hay Hassani", "lines": { "C": 0 } },
+    { "id": "ain-sebaa", "name": "Ain Sebaa", "lines": { "C": 43 } }
+  ]
+}
