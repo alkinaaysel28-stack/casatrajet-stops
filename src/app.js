@@ -1,6 +1,7 @@
 const express = require('express');
 const config = require('./config');
-const { stops } = require('./network.json');
+const { stops, lines } = require('./network.json');
+const { nextBus, casablancaMinutes } = require('./timetable');
 
 const app = express();
 app.disable('x-powered-by');
@@ -17,6 +18,20 @@ app.get('/health', (req, res) => {
 app.get('/stops', (req, res) => {
   const { line } = req.query;
   res.json(stops.filter((stop) => !line || line in stop.lines).map((stop) => ({ id: stop.id, name: stop.name, lines: Object.keys(stop.lines) })));
+});
+
+function findStop(id) {
+  return stops.find((stop) => stop.id === id);
+}
+
+app.get('/stops/:id/next-bus', (req, res) => {
+  const stop = findStop(req.params.id);
+  if (!stop) return res.status(404).json({ error: 'unknown stop' });
+
+  const now = casablancaMinutes();
+  const buses = Object.entries(stop.lines).map(([line, offset]) => ({ line, ...nextBus(lines[line], offset, now) }));
+  buses.sort((a, b) => a.wait_minutes - b.wait_minutes);
+  res.json({ stop: stop.name, buses });
 });
 
 app.use((req, res) => res.status(404).json({ error: 'not found' }));
