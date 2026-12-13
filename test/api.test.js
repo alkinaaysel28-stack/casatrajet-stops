@@ -25,6 +25,7 @@ test('GET /stops can be filtered by line', async () => {
 test('GET next-bus gives one bus for each line, the closest first', async () => {
   const { buses } = await (await fetch(`${url}/stops/maarif/next-bus`)).json();
   assert.deepEqual(buses.map((bus) => bus.line).sort(), ['A', 'B']);
+  assert.match(buses[0].time, /^\d\d:\d\d$/);
   assert.ok(buses[0].wait_minutes <= buses[1].wait_minutes);
 });
 
