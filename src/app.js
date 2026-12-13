@@ -1,3 +1,4 @@
+const path = require('node:path');
 const express = require('express');
 const config = require('./config');
 const { stops, lines } = require('./network.json');
@@ -14,6 +15,8 @@ app.get('/health', (req, res) => {
     student: config.student,
   });
 });
+
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.get('/stops', (req, res) => {
   const { line } = req.query;
