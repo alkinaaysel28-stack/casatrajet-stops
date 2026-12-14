@@ -18,6 +18,10 @@
   <p>When is the next bus at my stop in Casablanca?</p>
   <label>Stop <select id="stop"></select></label>
   <ul id="buses" aria-live="polite"></ul>
+  <p>Problem at this stop?
+    <button data-type="crowded">Crowded</button>
+    <button data-type="delay">Delay</button>
+  </p>
   <p id="message" role="status"></p>
   <footer>Sample timetable, not official. ESOF401 - Rihab Ezzwine 20222022651</footer>
   <script>
@@ -35,8 +39,14 @@
         return row;
       }));
       if (!answer.ok) $('message').textContent = data.error;
+      else if (data.notices.length) $('message').textContent = `Travellers say: ${data.notices[0].type}`;
     }
 
+    document.querySelectorAll('[data-type]').forEach((button) => button.addEventListener('click', async () => {
+      const body = JSON.stringify({ stop: $('stop').value, type: button.dataset.type });
+      await fetch('/notices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      showBuses();
+    }));
     $('stop').addEventListener('change', showBuses);
 
     fetch('/stops').then((answer) => answer.json()).then((stops) => {
