@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { nextBus } = require('../src/timetable');
+const { nextBus, casablancaMinutes } = require('../src/timetable');
 
 const lineA = { first: '06:00', last: '22:00', every: 12 };
 const at = (hours, minutes) => hours * 60 + minutes;
@@ -20,4 +20,9 @@ test('early in the morning, gives the first bus', () => {
 test('after the last bus, gives the first bus of tomorrow', () => {
   assert.equal(nextBus(lineA, 0, at(22, 0)).time, '22:00');
   assert.deepEqual(nextBus(lineA, 0, at(23, 0)), { time: '06:00', wait_minutes: 420 });
+});
+
+test('gives the time of Casablanca in minutes since midnight', () => {
+  // In July Casablanca is one hour after UTC.
+  assert.equal(casablancaMinutes(new Date('2026-07-01T10:30:45Z')), at(11, 30));
 });

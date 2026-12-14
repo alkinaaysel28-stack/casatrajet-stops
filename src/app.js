@@ -1,7 +1,11 @@
+const path = require('node:path');
 const express = require('express');
 const config = require('./config');
 const { stops, lines } = require('./network.json');
 const { nextBus, casablancaMinutes } = require('./timetable');
+
+const NOTICE_TYPES = ['crowded', 'delay', 'not_served'];
+const notices = []; // in memory: the notices are lost at restart
 
 const app = express();
 app.disable('x-powered-by');
@@ -14,6 +18,9 @@ app.get('/health', (req, res) => {
     student: config.student,
   });
 });
+
+app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.json({ limit: '10kb' }));
 
 app.get('/stops', (req, res) => {
   const { line } = req.query;
@@ -31,7 +38,18 @@ app.get('/stops/:id/next-bus', (req, res) => {
   const now = casablancaMinutes();
   const buses = Object.entries(stop.lines).map(([line, offset]) => ({ line, ...nextBus(lines[line], offset, now) }));
   buses.sort((a, b) => a.wait_minutes - b.wait_minutes);
-  res.json({ stop: stop.name, buses });
+  res.json({ stop: stop.name, buses, notices: notices.filter((notice) => notice.stop === stop.id) });
+});
+
+app.post('/notices', (req, res) => {
+  const { stop, type } = req.body ?? {};
+  if (!findStop(stop) || !NOTICE_TYPES.includes(type)) {
+    return res.status(400).json({ error: `a notice needs a known stop and a type: ${NOTICE_TYPES.join(', ')}` });
+  }
+  const notice = { stop, type, at: new Date().toISOString() };
+  notices.unshift(notice);
+  notices.splice(20); // keep only the 20 newest
+  res.status(201).json(notice);
 });
 
 app.use((req, res) => res.status(404).json({ error: 'not found' }));
@@ -39,7 +57,7 @@ app.use((req, res) => res.status(404).json({ error: 'not found' }));
 // Express knows an error handler by its four parameters.
 // eslint-disable-next-line no-unused-vars
 app.use((error, req, res, next) => {
-  const status = error.status ?? 500;
+  const status = error.status ?? 500; // 400 for a JSON body that cannot be read
   if (status >= 500) console.error(error);
   res.status(status).json({ error: status >= 500 ? 'internal error' : 'bad request' });
 });

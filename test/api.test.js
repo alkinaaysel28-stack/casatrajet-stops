@@ -11,6 +11,9 @@ test.before(async () => {
 });
 test.after(() => server.close());
 
+const post = (body) =>
+  fetch(`${url}/notices`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+
 test('GET /health says up', async () => {
   const answer = await fetch(`${url}/health`);
   assert.equal(answer.status, 200);
@@ -25,9 +28,21 @@ test('GET /stops can be filtered by line', async () => {
 test('GET next-bus gives one bus for each line, the closest first', async () => {
   const { buses } = await (await fetch(`${url}/stops/maarif/next-bus`)).json();
   assert.deepEqual(buses.map((bus) => bus.line).sort(), ['A', 'B']);
+  assert.match(buses[0].time, /^\d\d:\d\d$/);
   assert.ok(buses[0].wait_minutes <= buses[1].wait_minutes);
 });
 
 test('an unknown stop is 404', async () => {
   assert.equal((await fetch(`${url}/stops/paris/next-bus`)).status, 404);
+});
+
+test('a notice is saved and shown at its stop', async () => {
+  assert.equal((await post('{"stop": "casa-port", "type": "crowded"}')).status, 201);
+  const { notices } = await (await fetch(`${url}/stops/casa-port/next-bus`)).json();
+  assert.equal(notices[0].type, 'crowded');
+});
+
+test('a bad notice is refused', async () => {
+  assert.equal((await post('{"stop": "casa-port", "type": "hello"}')).status, 400);
+  assert.equal((await post('this is not json')).status, 400);
 });
