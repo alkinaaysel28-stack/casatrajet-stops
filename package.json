@@ -14,7 +14,8 @@
     "node": ">=22.15"
   },
   "dependencies": {
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "pino": "10.4.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
