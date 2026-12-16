@@ -1,6 +1,7 @@
 const path = require('node:path');
 const express = require('express');
 const config = require('./config');
+const log = require('./logger');
 const { stops, lines } = require('./network.json');
 const { nextBus, casablancaMinutes } = require('./timetable');
 
@@ -17,6 +18,16 @@ app.get('/health', (req, res) => {
     uptime_seconds: Math.round(process.uptime()),
     student: config.student,
   });
+});
+
+// Everything below is used by travellers: log each answer.
+app.use((req, res, next) => {
+  const start = performance.now();
+  res.on('finish', () => {
+    const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
+    log[level]({ method: req.method, url: req.originalUrl, status: res.statusCode, ms: Math.round(performance.now() - start) }, 'answer sent');
+  });
+  next();
 });
 
 app.use(express.static(path.join(__dirname, '..', 'public')));
@@ -58,7 +69,7 @@ app.use((req, res) => res.status(404).json({ error: 'not found' }));
 // eslint-disable-next-line no-unused-vars
 app.use((error, req, res, next) => {
   const status = error.status ?? 500; // 400 for a JSON body that cannot be read
-  if (status >= 500) console.error(error);
+  if (status >= 500) log.error({ err: error }, 'unexpected error');
   res.status(status).json({ error: status >= 500 ? 'internal error' : 'bad request' });
 });
 

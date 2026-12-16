@@ -1,0 +1,10 @@
+name: casatrajet
+
+services:
+  web:
+    build: .
+    image: casatrajet-stops
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      LOG_LEVEL: info
