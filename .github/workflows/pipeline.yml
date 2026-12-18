@@ -34,3 +34,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  package:
+    name: 3 - Package
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          load: true
+          tags: casatrajet-stops:test
+          build-args: APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Try the image
+        run: |
+          docker run --detach --name web --publish 3000:3000 casatrajet-stops:test
+          for _ in $(seq 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' web)" = healthy ] && break
+            sleep 1
+          done
+          curl --fail http://localhost:3000/stops/maarif/next-bus
