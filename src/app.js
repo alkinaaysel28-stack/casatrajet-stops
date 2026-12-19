@@ -2,6 +2,7 @@ const path = require('node:path');
 const express = require('express');
 const config = require('./config');
 const log = require('./logger');
+const metrics = require('./metrics');
 const { stops, lines } = require('./network.json');
 const { nextBus, casablancaMinutes } = require('./timetable');
 
@@ -20,12 +21,18 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Everything below is used by travellers: log each answer.
+app.get('/metrics', async (req, res) => {
+  res.type(metrics.register.contentType).send(await metrics.register.metrics());
+});
+
+// Everything below is used by travellers: measure and log each answer.
 app.use((req, res, next) => {
-  const start = performance.now();
+  const stopTimer = metrics.responseTime.startTimer({ method: req.method });
   res.on('finish', () => {
+    const route = req.route?.path ?? 'other';
+    const seconds = stopTimer({ route, status: res.statusCode });
     const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
-    log[level]({ method: req.method, url: req.originalUrl, status: res.statusCode, ms: Math.round(performance.now() - start) }, 'answer sent');
+    log[level]({ method: req.method, url: req.originalUrl, status: res.statusCode, ms: Math.round(seconds * 1000) }, 'answer sent');
   });
   next();
 });
@@ -60,6 +67,7 @@ app.post('/notices', (req, res) => {
   const notice = { stop, type, at: new Date().toISOString() };
   notices.unshift(notice);
   notices.splice(20); // keep only the 20 newest
+  metrics.notices.inc({ type });
   res.status(201).json(notice);
 });
 

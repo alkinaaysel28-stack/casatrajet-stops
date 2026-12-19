@@ -8,3 +8,10 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       LOG_LEVEL: info
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"

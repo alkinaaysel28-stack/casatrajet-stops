@@ -46,3 +46,9 @@ test('a bad notice is refused', async () => {
   assert.equal((await post('{"stop": "casa-port", "type": "hello"}')).status, 400);
   assert.equal((await post('this is not json')).status, 400);
 });
+
+test('GET /metrics has the response time with the route, not the full address', async () => {
+  const text = await (await fetch(`${url}/metrics`)).text();
+  assert.match(text, /casatrajet_response_seconds_count\{[^}]*route="\/stops\/:id\/next-bus"[^}]*status="200"/);
+  assert.doesNotMatch(text, /route="[^"]*maarif/);
+});
