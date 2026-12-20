@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files:
+  - alert-rules.yml
+
+scrape_configs:
+  - job_name: casatrajet
+    static_configs:
+      - targets: ["web:3000"]
+        labels:
+          student: "20222022651"

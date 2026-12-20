@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const app = require('../src/app');
+const config = require('../src/config');
 
 let server;
 let url;
@@ -45,4 +46,19 @@ test('a notice is saved and shown at its stop', async () => {
 test('a bad notice is refused', async () => {
   assert.equal((await post('{"stop": "casa-port", "type": "hello"}')).status, 400);
   assert.equal((await post('this is not json')).status, 400);
+});
+
+test('GET /metrics has the response time with the route, not the full address', async () => {
+  const text = await (await fetch(`${url}/metrics`)).text();
+  assert.match(text, /casatrajet_response_seconds_count\{[^}]*route="\/stops\/:id\/next-bus"[^}]*status="200"/);
+  assert.doesNotMatch(text, /route="[^"]*maarif/);
+});
+
+test('when the timetable is too slow, the answer is 504 and it is counted', async (t) => {
+  config.slowShare = 1;
+  t.mock.method(Math, 'random', () => 0.99); // the slowest answer possible
+  t.after(() => { config.slowShare = 0; });
+  assert.equal((await fetch(`${url}/stops/ain-diab/next-bus`)).status, 504);
+  const text = await (await fetch(`${url}/metrics`)).text();
+  assert.match(text, /casatrajet_timetable_reads_total\{result="timeout"\} 1/);
 });

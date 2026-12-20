@@ -1,0 +1,21 @@
+groups:
+  - name: travellers
+    rules:
+      # A traveller at the stop does not wait: 95% of the answers must come in less than 1 second.
+      - alert: NextBusTooSlow
+        expr: >
+          histogram_quantile(0.95, sum by (le) (
+            rate(casatrajet_response_seconds_bucket{route="/stops/:id/next-bus"}[2m]))) > 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Next bus is slow: p95 is {{ $value | humanizeDuration }}"
+
+      - alert: CasaTrajetDown
+        expr: up{job="casatrajet"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Prometheus cannot read the metrics of CasaTrajet
