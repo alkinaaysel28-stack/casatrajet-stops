@@ -121,6 +121,78 @@
       }
     },
     {
+      "id": 2,
+      "type": "stat",
+      "title": "Alerts now",
+      "description": "Alerts that are firing in Prometheus",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "casa-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "casa-prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#008a17",
+                "value": null
+              },
+              {
+                "color": "#ec4647",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "No alert"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 3,
       "type": "stat",
       "title": "Good answers",
@@ -130,9 +202,9 @@
         "uid": "casa-prometheus"
       },
       "gridPos": {
-        "x": 0,
+        "x": 6,
         "y": 8,
-        "w": 12,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -171,6 +243,56 @@
       }
     },
     {
+      "id": 4,
+      "type": "stat",
+      "title": "Timeouts",
+      "description": "Timetable reads of more than 1.5 seconds in the last 10 minutes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "casa-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "casa-prometheus"
+          },
+          "expr": "sum(increase(casatrajet_timetable_reads_total{result=\"timeout\"}[10m]))",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#257de0"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
       "id": 5,
       "type": "stat",
       "title": "Crowded buses",
@@ -180,9 +302,9 @@
         "uid": "casa-prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 18,
         "y": 8,
-        "w": 12,
+        "w": 6,
         "h": 4
       },
       "targets": [
