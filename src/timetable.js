@@ -1,3 +1,34 @@
+const { setTimeout: wait } = require('node:timers/promises');
+const config = require('./config');
+const { timetableReads } = require('./metrics');
+const { lines } = require('./network.json');
+
+class TimetableTimeout extends Error {
+  constructor(line) {
+    super(`timetable of line ${line} did not answer in ${config.timetableTimeoutMs} ms`);
+    this.line = line;
+  }
+}
+
+function answerTime() {
+  const slow = Math.random() < config.slowShare;
+  return slow ? 500 + Math.random() * 1400 : 20 + Math.random() * 40;
+}
+
+/**
+ * Read the timetable of one line. The bus operator has no public API, so the data is
+ * in network.json and the time of a network call is simulated.
+ */
+async function readTimetable(line, delay = answerTime()) {
+  await wait(Math.min(delay, config.timetableTimeoutMs));
+  if (delay > config.timetableTimeoutMs) {
+    timetableReads.inc({ result: 'timeout' });
+    throw new TimetableTimeout(line);
+  }
+  timetableReads.inc({ result: 'ok' });
+  return lines[line];
+}
+
 const DAY = 24 * 60;
 const toMinutes = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const toClock = (min) =>
@@ -23,4 +54,4 @@ function casablancaMinutes(date = new Date()) {
   return toMinutes(clock);
 }
 
-module.exports = { nextBus, casablancaMinutes };
+module.exports = { readTimetable, nextBus, casablancaMinutes, TimetableTimeout };

@@ -10,10 +10,16 @@ const responseTime = new client.Histogram({
   buckets: [0.005, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 1.5, 2],
 });
 
+const timetableReads = new client.Counter({
+  name: 'casatrajet_timetable_reads_total',
+  help: 'Timetable reads by result (ok or timeout)',
+  labelNames: ['result'],
+});
+
 const notices = new client.Counter({
   name: 'casatrajet_notices_total',
   help: 'Notices sent by travellers',
   labelNames: ['type'],
 });
 
-module.exports = { register: client.register, responseTime, notices };
+module.exports = { register: client.register, responseTime, timetableReads, notices };

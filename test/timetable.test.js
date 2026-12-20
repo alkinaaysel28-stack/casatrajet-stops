@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { nextBus, casablancaMinutes } = require('../src/timetable');
+const { nextBus, readTimetable, casablancaMinutes, TimetableTimeout } = require('../src/timetable');
 
 const lineA = { first: '06:00', last: '22:00', every: 12 };
 const at = (hours, minutes) => hours * 60 + minutes;
@@ -25,4 +25,8 @@ test('after the last bus, gives the first bus of tomorrow', () => {
 test('gives the time of Casablanca in minutes since midnight', () => {
   // In July Casablanca is one hour after UTC.
   assert.equal(casablancaMinutes(new Date('2026-07-01T10:30:45Z')), at(11, 30));
+});
+
+test('a timetable that is too slow is an error', async () => {
+  await assert.rejects(readTimetable('A', 5000), TimetableTimeout);
 });

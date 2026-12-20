@@ -8,6 +8,7 @@ services:
       - "127.0.0.1:3000:3000"
     environment:
       LOG_LEVEL: info
+      SLOW_SHARE: ${SLOW_SHARE:-0}
 
   prometheus:
     image: prom/prometheus:v3.17.0
@@ -34,3 +35,14 @@ services:
       retries: 24
     depends_on:
       - prometheus
+
+  # Not started by "up". Use it with: docker compose run --rm load
+  load:
+    image: casatrajet-stops
+    profiles: [demo]
+    command: node tools/load.js 60
+    environment:
+      TARGET: http://web:3000
+    depends_on:
+      web:
+        condition: service_healthy
