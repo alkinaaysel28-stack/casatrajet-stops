@@ -9,6 +9,18 @@ services:
     environment:
       LOG_LEVEL: info
       SLOW_SHARE: ${SLOW_SHARE:-0}
+      # Read by the OpenTelemetry library
+      OTEL_SERVICE_NAME: casatrajet-stops
+      OTEL_RESOURCE_ATTRIBUTES: student.id=20222022651
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      OTEL_TRACES_SAMPLER: always_on      # keep every trace, the traffic is small
+      OTEL_METRICS_EXPORTER: none         # Prometheus does it
+      OTEL_LOGS_EXPORTER: none
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"
 
   prometheus:
     image: prom/prometheus:v3.17.0
