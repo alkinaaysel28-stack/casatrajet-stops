@@ -1,7 +1,10 @@
 const { setTimeout: wait } = require('node:timers/promises');
+const { trace, SpanStatusCode } = require('@opentelemetry/api');
 const config = require('./config');
 const { timetableReads } = require('./metrics');
 const { lines } = require('./network.json');
+
+const tracer = trace.getTracer('timetable');
 
 class TimetableTimeout extends Error {
   constructor(line) {
@@ -19,14 +22,22 @@ function answerTime() {
  * Read the timetable of one line. The bus operator has no public API, so the data is
  * in network.json and the time of a network call is simulated.
  */
-async function readTimetable(line, delay = answerTime()) {
-  await wait(Math.min(delay, config.timetableTimeoutMs));
-  if (delay > config.timetableTimeoutMs) {
-    timetableReads.inc({ result: 'timeout' });
-    throw new TimetableTimeout(line);
-  }
-  timetableReads.inc({ result: 'ok' });
-  return lines[line];
+function readTimetable(line, delay = answerTime()) {
+  return tracer.startActiveSpan(`read timetable ${line}`, async (span) => {
+    try {
+      await wait(Math.min(delay, config.timetableTimeoutMs));
+      if (delay > config.timetableTimeoutMs) throw new TimetableTimeout(line);
+      timetableReads.inc({ result: 'ok' });
+      return lines[line];
+    } catch (error) {
+      timetableReads.inc({ result: 'timeout' });
+      span.recordException(error);
+      span.setStatus({ code: SpanStatusCode.ERROR, message: error.message });
+      throw error;
+    } finally {
+      span.end();
+    }
+  });
 }
 
 const DAY = 24 * 60;
