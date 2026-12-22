@@ -54,10 +54,9 @@ app.get('/stops/:id/next-bus', async (req, res) => {
   if (!stop) return res.status(404).json({ error: 'unknown stop' });
 
   const now = casablancaMinutes();
-  const buses = [];
-  for (const [line, offset] of Object.entries(stop.lines)) {
-    buses.push({ line, ...nextBus(await readTimetable(line), offset, now) });
-  }
+  const buses = await Promise.all(
+    Object.entries(stop.lines).map(async ([line, offset]) => ({ line, ...nextBus(await readTimetable(line), offset, now) })),
+  );
   buses.sort((a, b) => a.wait_minutes - b.wait_minutes);
   res.json({ stop: stop.name, buses, notices: notices.filter((notice) => notice.stop === stop.id) });
 });
