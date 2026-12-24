@@ -1,6 +1,6 @@
 {
   "name": "casatrajet-stops",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Next bus at a stop in Casablanca - ESOF401 final project, Rihab Ezzwine 20222022651",
   "private": true,
   "license": "MIT",
